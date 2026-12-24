@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cognis Lab — Evaluación y Entrenamiento Cognitivo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            950: '#06080F',
+                            900: '#0B0F1A',
+                            850: '#101626',
+                            800: '#161F36',
+                            700: '#233152',
+                        },
+                        indigo: {
+                            400: '#818CF8',
+                            500: '#6366F1',
+                            600: '#4F46E5',
+                            950: '#1E1B4B',
+                        },
+                        teal: {
+                            400: '#2DD4BF',
+                            500: '#14B8A6',
+                            950: '#042F2E',
+                        }
+                    },
+                    boxShadow: {
+                        'glow-indigo': '0 0 25px -5px rgba(99, 102, 241, 0.35)',
+                        'glow-teal': '0 0 25px -5px rgba(20, 184, 166, 0.25)',
+                        'card': '0 4px 20px -2px rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        body {
+            background-color: #06080F;
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(79, 70, 229, 0.12) 0%, transparent 45%),
+                radial-gradient(circle at 85% 30%, rgba(20, 184, 166, 0.08) 0%, transparent 45%);
+            background-attachment: fixed;
+        }
+
+        .glass-card {
+            background: rgba(16, 22, 38, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 24px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .glass-card-hover {
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card-hover:hover {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.45);
+            box-shadow: 0 10px 30px -6px rgba(0, 0, 0, 0.6), 0 0 20px -5px rgba(99, 102, 241, 0.25);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366F1 0%, #4338CA 100%);
+            box-shadow: 0 4px 14px 0 rgba(99, 102, 241, 0.39);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #818CF8 0%, #4F46E5 100%);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.55);
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0B0F1A; }
+        ::-webkit-scrollbar-thumb { background: #233152; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334675; }
+
+        .option-btn {
+            transition: all 0.15s ease;
+            border: 1px solid rgba(255,255,255,0.08);
+            background: rgba(22, 31, 54, 0.5);
+        }
+        .option-btn:hover:not(:disabled) {
+            background: rgba(99, 102, 241, 0.16);
+            border-color: rgba(99, 102, 241, 0.5);
+            transform: translateX(3px);
+        }
+        .option-btn.selected {
+            background: rgba(99, 102, 241, 0.25);
+            border-color: #818CF8;
+            box-shadow: 0 0 0 1px #818CF8;
+        }
+
+        .memory-tile {
+            transition: all 0.15s ease;
+        }
+        .memory-tile.active-flash {
+            background: #2DD4BF !important;
+            box-shadow: 0 0 24px #2DD4BF;
+            transform: scale(1.05);
+        }
+        .memory-tile.user-flash {
+            background: #818CF8 !important;
+            box-shadow: 0 0 18px #818CF8;
+        }
+        .memory-tile.error-flash {
+            background: #F43F5E !important;
+            box-shadow: 0 0 20px #F43F5E;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+    <header class="sticky top-0 z-40 border-b border-white/[0.07] bg-slate-950/80 backdrop-blur-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Marca -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.navigate('dashboard')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-teal-400 p-[1px] shadow-glow-indigo">
+                    <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
+                        <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a4 4 0 0 1 4 4c0 1.95-1.4 3.57-3.25 3.92L12 10l-.75-.08A4.001 4.001 0 0 1 8 6a4 4 0 0 1 4-4z"/>
+                            <path d="M8.5 14.5A4.5 4.5 0 0 0 4 19c0 1.1.9 2 2 2h12a2 2 0 0 0 2-2 4.5 4.5 0 0 0-4.5-4.5"/>
+                            <path d="M12 10v4.5"/>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <span class="font-bold tracking-tight text-white text-lg">Cognis<span class="text-indigo-400">Lab</span></span>
+                    <span class="hidden md:inline-block ml-2 text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/20 font-semibold">v2.0</span>
+                </div>
+            </div>
+
+            <!-- Navegación principal -->
+            <nav class="hidden md:flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-white/[0.06]">
+                <button onclick="app.navigate('dashboard')" data-nav="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-indigo-400"></i> Inicio
+                </button>
+                <button onclick="app.navigate('tests')" data-nav="tests" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="brain-circuit" class="w-4 h-4 text-teal-400"></i> Tests de CI
+                </button>
+                <button onclick="app.navigate('games')" data-nav="games" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="dumbbell" class="w-4 h-4 text-purple-400"></i> Entrenamiento
+                </button>
+                <button onclick="app.navigate('daily')" data-nav="daily" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="flame" class="w-4 h-4 text-orange-400"></i> Rutina Diaria
+                </button>
+                <button onclick="app.navigate('agent')" data-nav="agent" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i> Agente
+                </button>
+                <button onclick="app.navigate('progress')" data-nav="progress" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="line-chart" class="w-4 h-4 text-emerald-400"></i> Progreso
+                </button>
+                <button onclick="app.navigate('psychology')" data-nav="psychology" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 transition flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i> Ciencia
+                </button>
+            </nav>
+
+            <!-- Perfil y sincronización -->
+            <div class="flex items-center gap-2.5">
+                <div id="sync-indicator" onclick="app.openProfileModal()" title="Perfil y Nube" class="cursor-pointer hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/[0.07] text-xs text-slate-300 hover:border-indigo-500/40 transition">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-teal-400"></span>
+                    <span id="sync-label" class="font-medium">Perfil</span>
+                </div>
+
+                <button onclick="app.openProfileModal()" class="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/[0.08] transition">
+                    <div id="header-avatar" class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-xs font-bold text-indigo-300">
+                        U
+                    </div>
+                    <div class="text-left hidden lg:block">
+                        <div id="header-username" class="text-xs font-semibold text-white leading-tight">Usuario</div>
+                        <div id="header-demo-badge" class="text-[10px] text-slate-400 leading-tight">Sin edad</div>
+                    </div>
+                    <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- NAVEGACIÓN MÓVIL INFERIOR -->
+    <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/90 backdrop-blur-xl border-t border-white/[0.08] px-1 py-1.5 flex justify-around items-center">
+        <button onclick="app.navigate('dashboard')" data-nav="dashboard" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-400">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Inicio
+        </button>
+        <button onclick="app.navigate('tests')" data-nav="tests" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-400">
+            <i data-lucide="brain-circuit" class="w-4 h-4"></i> Tests
+        </button>
+        <button onclick="app.navigate('games')" data-nav="games" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-400">
+            <i data-lucide="dumbbell" class="w-4 h-4"></i> Entrenar
+        </button>
+        <button onclick="app.navigate('daily')" data-nav="daily" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-400">
+            <i data-lucide="flame" class="w-4 h-4"></i> Diario
+        </button>
+        <button onclick="app.navigate('agent')" data-nav="agent" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-400">
+            <i data-lucide="bot" class="w-4 h-4"></i> Agente
+        </button>
+        <button onclick="app.navigate('progress')" data-nav="progress" class="nav-btn flex flex-col items-center gap-1 px-2 py-1 text-[10px] font-medium text-slate-400">
+            <i data-lucide="line-chart" class="w-4 h-4"></i> Progreso
+        </button>
+    </div>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main id="app-container" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 md:pb-12">
+        <!-- Renderizado dinámico -->
+    </main>
+
+    <!-- MODAL DE PERFIL Y CONFIGURACIÓN -->
+    <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="glass-card rounded-2xl max-w-lg w-full p-6 border border-white/10 animate-fade-in my-auto">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+                        <i data-lucide="user-cog" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Perfil y Personalización</h3>
+                        <p class="text-xs text-slate-400">Configura tu edad y el área que quieres mejorar</p>
+                    </div>
+                </div>
+                <button onclick="app.closeProfileModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="profile-form" onsubmit="app.saveProfileForm(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Nombre o Alias</label>
+                    <input type="text" id="prof-name" required maxlength="24" placeholder="Ej. Alex" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Edad *</label>
+                        <input type="number" id="prof-age" required min="8" max="105" placeholder="Ej. 24" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Género (Opcional)</label>
+                        <select id="prof-gender" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500">
+                            <option value="unspecified">Prefiero no indicarlo</option>
+                            <option value="female">Femenino</option>
+                            <option value="male">Masculino</option>
+                            <option value="nonbinary">No binario</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">¿Qué área cognitiva quieres mejorar prioritariamente?</label>
+                    <select id="prof-target-area" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-white/10 text-white text-sm focus:outline-none focus:border-indigo-500">
+                        <option value="all">Equilibrado / Todas las áreas</option>
+                        <option value="verbal">Comprensión verbal</option>
+                        <option value="spatial">Razonamiento visoespacial</option>
+                        <option value="fluid">Razonamiento fluido y lógico</option>
+                        <option value="working_memory">Memoria de trabajo</option>
+                        <option value="processing_speed">Velocidad de procesamiento</option>
+                    </select>
+                </div>
+
+                <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2.5 justify-between">
+                    <button type="button" onclick="app.resetDemoData()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-rose-300 hover:bg-rose-500/10 border border-rose-500/20 transition flex items-center justify-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reiniciar historial
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="app.closeProfileModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">Cancelar</button>
+                        <button type="submit" class="btn-primary px-5 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-1.5">
+                            <i data-lucide="check" class="w-4 h-4"></i> Guardar perfil
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE NOTIFICACIONES -->
+    <div id="toast-container" class="fixed bottom-20 md:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // BANCO DE 50 PREGUNTAS ORIGINALES — COGNIS LAB IQ (v1.0)
+        // =========================================================================
+        const COGNIS_50_BANK = [
+            // PARTE I: COMPRENSIÓN VERBAL (1–10)
+            { id: 'cl50_01', num: 1, domain: 'verbal', difficulty: 1, prompt: '¿Qué relación existe entre una brújula y la orientación?', options: ['Causa y consecuencia', 'Instrumento y función', 'Parte y totalidad', 'Oposición'], answer: 1 },
+            { id: 'cl50_02', num: 2, domain: 'verbal', difficulty: 1, prompt: 'Completa la analogía: Libro es a leer como partitura es a…', options: ['Escribir', 'Dibujar', 'Interpretar', 'Escuchar'], answer: 2 },
+            { id: 'cl50_03', num: 3, domain: 'verbal', difficulty: 2, prompt: '¿Cuál es el elemento diferente?', options: ['Hipótesis', 'Teoría', 'Evidencia', 'Experimento'], answer: 2 },
+            { id: 'cl50_04', num: 4, domain: 'verbal', difficulty: 2, prompt: '¿Qué significa «ambiguo»?', options: ['Que tiene varios significados posibles', 'Que es necesariamente falso', 'Que resulta imposible de demostrar', 'Que carece de importancia'], answer: 0 },
+            { id: 'cl50_05', num: 5, domain: 'verbal', difficulty: 2, prompt: 'Todos los mamíferos son vertebrados. Algunos vertebrados son acuáticos. ¿Qué conclusión es necesariamente cierta?', options: ['Todos los mamíferos son acuáticos', 'Ningún mamífero es acuático', 'Todos los mamíferos son vertebrados', 'Algunos mamíferos no son vertebrados'], answer: 2 },
+            { id: 'cl50_06', num: 6, domain: 'verbal', difficulty: 3, prompt: '¿Qué tienen en común la justicia y la igualdad?', options: ['Son objetos materiales', 'Son conceptos normativos', 'Son fenómenos físicos', 'Son unidades de medida'], answer: 1 },
+            { id: 'cl50_07', num: 7, domain: 'verbal', difficulty: 2, prompt: 'Completa la analogía: Termómetro es a temperatura como barómetro es a…', options: ['Humedad', 'Presión atmosférica', 'Velocidad', 'Altitud'], answer: 1 },
+            { id: 'cl50_08', num: 8, domain: 'verbal', difficulty: 3, prompt: 'Si una afirmación es una condición necesaria para otra, significa que…', options: ['Siempre produce la otra', 'La otra no puede darse sin ella', 'Ambas son idénticas', 'Nunca pueden coincidir'], answer: 1 },
+            { id: 'cl50_09', num: 9, domain: 'verbal', difficulty: 2, prompt: '¿Cuál es el antónimo más preciso de «efímero»?', options: ['Fugaz', 'Temporal', 'Permanente', 'Inmediato'], answer: 2 },
+            { id: 'cl50_10', num: 10, domain: 'verbal', difficulty: 2, prompt: 'Una persona afirma: «Todos los que estudian aprueban». Encuentra a alguien que estudia y suspende. ¿Qué ocurre?', options: ['Se confirma la afirmación', 'Se refuta la afirmación', 'No cambia nada', 'Se demuestra que nadie estudia'], answer: 1 },
+
+            // PARTE II: RAZONAMIENTO VISOESPACIAL (11–20)
+            { id: 'cl50_11', num: 11, domain: 'spatial', difficulty: 1, prompt: 'Una flecha apunta hacia arriba: ↑. Si gira 90° en sentido horario, ¿hacia dónde apunta?', options: ['↑', '→', '↓', '←'], answer: 1 },
+            { id: 'cl50_12', num: 12, domain: 'spatial', difficulty: 1, prompt: '¿Cuál es la figura que continúa la secuencia? ○ — △ — □ — ○ — ?', options: ['○', '△', '□', '◇'], answer: 1 },
+            { id: 'cl50_13', num: 13, domain: 'spatial', difficulty: 2, prompt: 'Un cubo tiene seis caras. ¿Cuántas aristas tiene?', options: ['8', '10', '12', '16'], answer: 2 },
+            { id: 'cl50_14', num: 14, domain: 'spatial', difficulty: 2, prompt: '¿Qué resultado se obtiene al reflejar horizontalmente la letra «F»?', options: ['F', 'Una F invertida lateralmente', 'E', 'Una F girada 180°'], answer: 1 },
+            { id: 'cl50_15', num: 15, domain: 'spatial', difficulty: 2, prompt: 'Un objeto se desplaza tres unidades hacia el este y cuatro hacia el norte. ¿Cuál es su distancia en línea recta respecto al origen?', options: ['5 unidades', '6 unidades', '7 unidades', '12 unidades'], answer: 0 },
+            { id: 'cl50_16', num: 16, domain: 'spatial', difficulty: 3, prompt: '¿Qué figura tiene exactamente un eje de simetría?', options: ['Un círculo', 'Un cuadrado', 'Un triángulo equilátero', 'Un triángulo isósceles no equilátero'], answer: 3 },
+            { id: 'cl50_17', num: 17, domain: 'spatial', difficulty: 2, prompt: 'Observa la matriz: Fila 1: ○, ○○, ○○○ · Fila 2: △, △△, △△△ · Fila 3: □, □□, ?', options: ['□', '□□', '□□□', '△△△'], answer: 2 },
+            { id: 'cl50_18', num: 18, domain: 'spatial', difficulty: 3, prompt: '¿Cuántos vértices tiene un octaedro?', options: ['6', '8', '10', '12'], answer: 0 },
+            { id: 'cl50_19', num: 19, domain: 'spatial', difficulty: 1, prompt: 'Si giras un cuadrado 45°, ¿cambia su número de lados?', options: ['Sí, pasa a tener ocho', 'Sí, pasa a tener cuatro distintos', 'No, sigue teniendo cuatro', 'Depende del sentido del giro'], answer: 2 },
+            { id: 'cl50_20', num: 20, domain: 'spatial', difficulty: 3, prompt: 'Un rectángulo mide 8 cm de largo y 3 cm de ancho. ¿Cuál es su diagonal?', options: ['9 cm', '√73 cm', '11 cm', '24 cm'], answer: 1 },
+
+            // PARTE III: RAZONAMIENTO FLUIDO Y LÓGICO (21–30)
+            { id: 'cl50_21', num: 21, domain: 'fluid', difficulty: 2, prompt: '¿Qué número continúa la secuencia? 2 – 6 – 12 – 20 – 30 – ?', options: ['36', '40', '42', '48'], answer: 2 },
+            { id: 'cl50_22', num: 22, domain: 'fluid', difficulty: 2, prompt: '¿Qué número falta? 3 – 9 – 27 – 81 – ?', options: ['162', '189', '216', '243'], answer: 3 },
+            { id: 'cl50_23', num: 23, domain: 'fluid', difficulty: 2, prompt: 'Si A = 1, B = 2, C = 3… ¿cuánto vale CAB?', options: ['312', '321', '123', '213'], answer: 0 },
+            { id: 'cl50_24', num: 24, domain: 'fluid', difficulty: 2, prompt: 'Un reloj adelanta 5 minutos cada hora. ¿Cuánto habrá adelantado después de 6 horas?', options: ['20 minutos', '25 minutos', '30 minutos', '35 minutos'], answer: 2 },
+            { id: 'cl50_25', num: 25, domain: 'fluid', difficulty: 3, prompt: 'Encuentra el número que falta: 4 – 7 – 13 – 25 – 49 – ?', options: ['73', '85', '97', '99'], answer: 2 },
+            { id: 'cl50_26', num: 26, domain: 'fluid', difficulty: 3, prompt: 'Si todos los Z son Y y ningún Y es X, ¿qué afirmación es correcta?', options: ['Algunos Z son X', 'Ningún Z es X', 'Todos los X son Z', 'Todos los Y son Z'], answer: 1 },
+            { id: 'cl50_27', num: 27, domain: 'fluid', difficulty: 3, prompt: 'Tres máquinas fabrican tres piezas en tres minutos. ¿Cuánto tardan seis máquinas iguales en fabricar seis piezas?', options: ['1,5 minutos', '3 minutos', '6 minutos', '9 minutos'], answer: 1 },
+            { id: 'cl50_28', num: 28, domain: 'fluid', difficulty: 2, prompt: '¿Qué número continúa? 1 – 1 – 2 – 3 – 5 – 8 – ?', options: ['11', '12', '13', '15'], answer: 2 },
+            { id: 'cl50_29', num: 29, domain: 'fluid', difficulty: 3, prompt: 'Si hoy es martes, ¿qué día será dentro de 100 días?', options: ['Miércoles', 'Jueves', 'Viernes', 'Sábado'], answer: 1 },
+            { id: 'cl50_30', num: 30, domain: 'fluid', difficulty: 2, prompt: 'Un número multiplicado por 3 y después aumentado en 7 da como resultado 34. ¿Cuál es el número?', options: ['7', '8', '9', '10'], answer: 2 },
+
+            // PARTE IV: MEMORIA DE TRABAJO (31–40)
+            { id: 'cl50_31', num: 31, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza: 7 – 2 – 9 – 4. ¿Cuál es el orden inverso?', options: ['4 – 9 – 2 – 7', '4 – 2 – 9 – 7', '7 – 9 – 2 – 4', '9 – 4 – 2 – 7'], answer: 0 },
+            { id: 'cl50_32', num: 32, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza: 3 – 8 – 1 – 6 – 5. ¿Qué número ocupaba la tercera posición?', options: ['3', '8', '1', '6'], answer: 2 },
+            { id: 'cl50_33', num: 33, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza: 2 – 5 – 8 – 1. Suma mentalmente el primer y último número.', options: ['2', '3', '4', '5'], answer: 1 },
+            { id: 'cl50_34', num: 34, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza estas letras: M – R – A – T – P. ¿Cuál era la segunda letra?', options: ['M', 'R', 'A', 'T'], answer: 1 },
+            { id: 'cl50_35', num: 35, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: 9 – 4 – 2 – 7 – 3. ¿Cuál es el segundo número más grande?', options: ['7', '4', '3', '2'], answer: 0 },
+            { id: 'cl50_36', num: 36, domain: 'working_memory', difficulty: 2, prompt: 'Ordena mentalmente de menor a mayor: 8 – 3 – 6 – 1.', options: ['1 – 3 – 6 – 8', '3 – 1 – 6 – 8', '8 – 6 – 3 – 1', '1 – 6 – 3 – 8'], answer: 0 },
+            { id: 'cl50_37', num: 37, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: 4 – 7 – 2 – 9. Multiplica los dos números centrales.', options: ['9', '12', '14', '18'], answer: 2 },
+            { id: 'cl50_38', num: 38, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza: B – D – G – K – P. ¿Qué letra ocupaba la cuarta posición?', options: ['D', 'G', 'K', 'P'], answer: 2 },
+            { id: 'cl50_39', num: 39, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza: 6 – 1 – 8 – 3 – 5 – 2. ¿Cuáles eran los dos últimos números?', options: ['3 – 5', '5 – 2', '8 – 3', '2 – 5'], answer: 1 },
+            { id: 'cl50_40', num: 40, domain: 'working_memory', difficulty: 2, prompt: 'Memoriza: 5 – 9 – 3 – 7. Suma los dos números centrales.', options: ['10', '11', '12', '13'], answer: 2 },
+
+            // PARTE V: VELOCIDAD DE PROCESAMIENTO (41–50)
+            { id: 'cl50_41', num: 41, domain: 'processing_speed', difficulty: 1, prompt: '¿Cuántas veces aparece el símbolo ★? ★ ● ★ ▲ ■ ★ ● ▲ ★', options: ['3', '4', '5', '6'], answer: 1 },
+            { id: 'cl50_42', num: 42, domain: 'processing_speed', difficulty: 2, prompt: 'Identifica el par exactamente igual:', options: ['8B3K / 8B3X', 'M7P2 / M7P2', '4R9D / 4R8D', 'L2Q5 / L2O5'], answer: 1 },
+            { id: 'cl50_43', num: 43, domain: 'processing_speed', difficulty: 2, prompt: '¿Qué elemento es diferente?', options: ['739251', '739251', '739215', '739251'], answer: 2 },
+            { id: 'cl50_44', num: 44, domain: 'processing_speed', difficulty: 2, prompt: '¿Cuántas letras A aparecen? ABACADAEAFAGAHA', options: ['6', '7', '8', '9'], answer: 2 },
+            { id: 'cl50_45', num: 45, domain: 'processing_speed', difficulty: 1, prompt: 'Encuentra el símbolo que no coincide:', options: ['◆', '◆', '◇', '◆'], answer: 2 },
+            { id: 'cl50_46', num: 46, domain: 'processing_speed', difficulty: 2, prompt: '¿Qué pareja tiene los números en el mismo orden?', options: ['52681 / 52681', '39472 / 39427', '81536 / 81356', '72849 / 72894'], answer: 0 },
+            { id: 'cl50_47', num: 47, domain: 'processing_speed', difficulty: 2, prompt: '¿Cuántas veces aparece el número 7? 172737475767778', options: ['6', '7', '8', '9'], answer: 2 },
+            { id: 'cl50_48', num: 48, domain: 'processing_speed', difficulty: 2, prompt: '¿Cuál es la secuencia idéntica a la original 4K8M2?', options: ['4K8M2', '4K8N2', '4M8K2', '4K8M3'], answer: 0 },
+            { id: 'cl50_49', num: 49, domain: 'processing_speed', difficulty: 1, prompt: '¿Cuántos triángulos aparecen? △ □ △ ○ △ ◇ □ △', options: ['3', '4', '5', '6'], answer: 1 },
+            { id: 'cl50_50', num: 50, domain: 'processing_speed', difficulty: 2, prompt: '¿Qué código es diferente?', options: ['X7M29', 'X7M29', 'X7N29', 'X7M29'], answer: 2 }
+        ];
+
+        const EXTRA_SPECIALIZED_BANK = [
+            // Verbal adicional
+            { id: 'ext_v1', num: 51, domain: 'verbal', difficulty: 3, prompt: 'Completa la analogía: Prólogo es a libro como obertura es a…', options: ['Ópera', 'Capítulo', 'Escenario', 'Crítica'], answer: 0 },
+            { id: 'ext_v2', num: 52, domain: 'verbal', difficulty: 3, prompt: '¿Qué palabra está más alejada del significado de «parsimonia»?', options: ['Moderación', 'Cautela', 'Premura', 'Sobriedad'], answer: 2 },
+            { id: 'ext_v3', num: 53, domain: 'verbal', difficulty: 3, prompt: 'Si ningún A es B y todo C es A, entonces…', options: ['Algún B es C', 'Ningún C es B', 'Todo B es C', 'Algún C es B'], answer: 1 },
+            { id: 'ext_v4', num: 54, domain: 'verbal', difficulty: 3, prompt: '¿Cuál es el término que no pertenece al grupo conceptual?', options: ['Axioma', 'Postulado', 'Conjetura', 'Corolario'], answer: 2 },
+            { id: 'ext_v5', num: 55, domain: 'verbal', difficulty: 3, prompt: '«El resultado es suficiente para aprobar, pero no necesario para ser admitido». Esto implica que…', options: ['Aprobar garantiza ser admitido', 'No aprobar impide ser admitido', 'Se puede ser admitido sin aprobar', 'Aprobar es imposible'], answer: 2 },
+
+            // Visoespacial adicional
+            { id: 'ext_s1', num: 56, domain: 'spatial', difficulty: 3, prompt: 'Si rotas 180° una figura que apunta al noroeste (arriba-izquierda), ¿hacia dónde apunta?', options: ['Sureste (abajo-derecha)', 'Noreste (arriba-derecha)', 'Suroeste (abajo-izquierda)', 'Norte'], answer: 0 },
+            { id: 'ext_s2', num: 57, domain: 'spatial', difficulty: 2, prompt: '¿Cuántas caras tiene un prisma hexagonal?', options: ['6', '7', '8', '12'], answer: 2 },
+            { id: 'ext_s3', num: 58, domain: 'spatial', difficulty: 3, prompt: 'Al plegar una cruz de 6 cuadrados iguales para formar un cubo, ¿cuántas caras quedan adyacentes al cuadrado central?', options: ['2', '3', '4', '6'], answer: 2 },
+            { id: 'ext_s4', num: 59, domain: 'spatial', difficulty: 3, prompt: '¿Cuál es el número máximo de regiones en que 3 rectas distintas pueden dividir un plano?', options: ['6', '7', '8', '9'], answer: 1 },
+            { id: 'ext_s5', num: 60, domain: 'spatial', difficulty: 2, prompt: 'Si un engranaje de 12 dientes gira en sentido horario y mueve a otro de 24 dientes engranado a él, ¿cómo gira el segundo?', options: ['Horario, al doble de velocidad', 'Antihorario, a la mitad de velocidad', 'Horario, a la mitad de velocidad', 'Antihorario, al doble de velocidad'], answer: 1 },
+
+            // Fluido adicional
+            { id: 'ext_f1', num: 61, domain: 'fluid', difficulty: 3, prompt: '¿Qué número continúa? 1 – 4 – 9 – 16 – 25 – ?', options: ['30', '32', '36', '49'], answer: 2 },
+            { id: 'ext_f2', num: 62, domain: 'fluid', difficulty: 3, prompt: '¿Qué número continúa? 5 – 10 – 20 – 40 – 80 – ?', options: ['120', '140', '160', '200'], answer: 2 },
+            { id: 'ext_f3', num: 63, domain: 'fluid', difficulty: 3, prompt: 'Si 5 pintores tardan 6 horas en pintar una valla, ¿cuántas horas tardarán 10 pintores al mismo ritmo?', options: ['3 horas', '6 horas', '12 horas', '2 horas'], answer: 0 },
+            { id: 'ext_f4', num: 64, domain: 'fluid', difficulty: 3, prompt: '¿Qué número completa la serie? 100 – 96 – 88 – 76 – 60 – ?', options: ['40', '44', '36', '48'], answer: 0 },
+            { id: 'ext_f5', num: 65, domain: 'fluid', difficulty: 3, prompt: 'En una bolsa hay 4 bolas rojas y 6 azules. Si sacas 2 sin mirar, ¿cuál es el número mínimo que debes sacar para asegurar al menos una roja?', options: ['2', '5', '7', '8'], answer: 2 },
+
+            // Memoria de trabajo adicional
+            { id: 'ext_m1', num: 66, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: 8 – 3 – 6 – 1 – 9. ¿Cuál es el resultado de restar el primero menos el último?', options: ['-1', '1', '2', '7'], answer: 0 },
+            { id: 'ext_m2', num: 67, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: K – P – L – M – R. ¿Qué letra iba justo antes de la M?', options: ['P', 'L', 'R', 'K'], answer: 1 },
+            { id: 'ext_m3', num: 68, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: 5 – 12 – 4 – 9 – 2. ¿Cuál es la suma del segundo y cuarto número?', options: ['14', '17', '21', '16'], answer: 2 },
+            { id: 'ext_m4', num: 69, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: 9 – 2 – 7 – 4 – 6. Si inviertes la secuencia, ¿qué número queda en el medio?', options: ['2', '7', '4', '6'], answer: 1 },
+            { id: 'ext_m5', num: 70, domain: 'working_memory', difficulty: 3, prompt: 'Memoriza: T – N – S – V – D. ¿Cuál es el orden inverso de las tres últimas letras?', options: ['D – V – S', 'S – V – D', 'V – D – S', 'D – S – V'], answer: 0 },
+
+            // Velocidad de procesamiento adicional
+            { id: 'ext_p1', num: 71, domain: 'processing_speed', difficulty: 2, prompt: '¿Cuántas veces aparece el símbolo ◆? ◆ ◇ ◆ ◆ □ ◇ ◆ △ ◆', options: ['4', '5', '6', '3'], answer: 1 },
+            { id: 'ext_p2', num: 72, domain: 'processing_speed', difficulty: 3, prompt: 'Identifica el código exactamente igual a Q9Z4-7L:', options: ['Q9Z4-71', 'Q9Z4-7L', 'Q924-7L', 'O9Z4-7L'], answer: 1 },
+            { id: 'ext_p3', num: 73, domain: 'processing_speed', difficulty: 2, prompt: '¿Qué secuencia es distinta? 194827 · 194827 · 194872 · 194827', options: ['La 1.ª', 'La 2.ª', 'La 3.ª', 'La 4.ª'], answer: 2 },
+            { id: 'ext_p4', num: 74, domain: 'processing_speed', difficulty: 2, prompt: '¿Cuántas letras E aparecen? EMEAEKEPELEME', options: ['4', '5', '6', '7'], answer: 1 },
+            { id: 'ext_p5', num: 75, domain: 'processing_speed', difficulty: 3, prompt: '¿Cuál es el par idéntico? A) 6H2P9 / 6H2P8  B) 3K7M4 / 3K7M4  C) 9R5T1 / 9R5Y1', options: ['Par A', 'Par B', 'Par C', 'Ninguno'], answer: 1 }
+        ];
+
+        const FULL_QUESTION_BANK = [...COGNIS_50_BANK, ...EXTRA_SPECIALIZED_BANK];
+
+        const DOMAIN_META = {
+            verbal: {
+                key: 'verbal',
+                name: 'Comprensión Verbal',
+                shortName: 'Verbal',
+                color: '#818CF8',
+                bgClass: 'bg-indigo-500/15',
+                textClass: 'text-indigo-300',
+                borderClass: 'border-indigo-500/30',
+                icon: 'book-open',
+                desc: 'Vocabulario, abstracción conceptual, analogías y deducción verbal.',
+                science: 'Evalúa el conocimiento léxico, la formación de conceptos abstractos y la comprensión de relaciones lógicas expresadas en el lenguaje.'
+            },
+            spatial: {
+                key: 'spatial',
+                name: 'Razonamiento Visoespacial',
+                shortName: 'Visoespacial',
+                color: '#2DD4BF',
+                bgClass: 'bg-teal-500/15',
+                textClass: 'text-teal-300',
+                borderClass: 'border-teal-500/30',
+                icon: 'shapes',
+                desc: 'Rotación mental, simetría, geometría y transformación espacial.',
+                science: 'Mide la capacidad para generar, retener y transformar imágenes mentales y relaciones geométricas sin apoyo físico directo.'
+            },
+            fluid: {
+                key: 'fluid',
+                name: 'Razonamiento Fluido y Lógico',
+                shortName: 'Fluido',
+                color: '#A78BFA',
+                bgClass: 'bg-purple-500/15',
+                textClass: 'text-purple-300',
+                borderClass: 'border-purple-500/30',
+                icon: 'sparkles',
+                desc: 'Inducción, deducción, series numéricas y resolución de problemas nuevos.',
+                science: 'Refleja la habilidad para detectar patrones, inferir reglas y resolver problemas novedosos independientemente de conocimientos previos.'
+            },
+            working_memory: {
+                key: 'working_memory',
+                name: 'Memoria de Trabajo',
+                shortName: 'Memoria',
+                color: '#FBBF24',
+                bgClass: 'bg-amber-500/15',
+                textClass: 'text-amber-300',
+                borderClass: 'border-amber-500/30',
+                icon: 'layers',
+                desc: 'Retención temporal, manipulación mental y memoria secuencial.',
+                science: 'Evalúa la capacidad de mantener activa una cantidad limitada de información mientras se opera o reordena mentalmente.'
+            },
+            processing_speed: {
+                key: 'processing_speed',
+                name: 'Velocidad de Procesamiento',
+                shortName: 'Velocidad',
+                color: '#34D399',
+                bgClass: 'bg-emerald-500/15',
+                textClass: 'text-emerald-300',
+                borderClass: 'border-emerald-500/30',
+                icon: 'zap',
+                desc: 'Discriminación visual, atención selectiva y rapidez de respuesta.',
+                science: 'Mide la agilidad y precisión para escanear, comparar y discriminar estímulos visuales simples bajo demanda de atención.'
+            }
+        };
+
+        const DEFAULT_STATE = {
+            profile: {
+                name: 'Usuario',
+                age: null,
+                gender: 'unspecified',
+                targetArea: 'all'
+            },
+            scores: {
+                verbal: null,
+                spatial: null,
+                fluid: null,
+                working_memory: null,
+                processing_speed: null
+            },
+            streak: 1,
+            lastActiveDate: new Date().toISOString().slice(0, 10),
+            history: [],
+            seenQuestionIds: [],
+            trainingHistory: {
+                memory: [],
+                stroop: [],
+                math: []
+            },
+            dailyCompleted: {
+                date: new Date().toISOString().slice(0, 10),
+                tasks: []
+            },
+            dailyAgentPlan: {
+                date: '',
+                tasks: [],
+                rationale: ''
+            },
+            adaptiveEngine: {
+                difficultyBias: 0,
+                preferredFocus: 'all',
+                interactionCount: 0,
+                customNotes: [],
+                lastUpdated: new Date().toISOString()
+            },
+            agentMessages: []
+        };
+
+        // =========================================================================
+        // APLICACIÓN PRINCIPAL COGNIS LAB
+        // =========================================================================
+        const app = {
+            state: null,
+            currentView: 'dashboard',
+            activeTest: null,
+            activeGame: null,
+            gameTimerInterval: null,
+            memorySeqTimer: null,
+
+            init() {
+                this.loadState();
+                this.ensureAgentWelcome();
+                this.updateHeaderProfile();
+                this.navigate(this.currentView);
+                this.bindEvents();
+            },
+
+            loadState() {
+                try {
+                    const raw = localStorage.getItem('cognis_lab_v2_state');
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        this.state = {
+                            ...DEFAULT_STATE,
+                            ...parsed,
+                            profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+                            scores: { ...DEFAULT_STATE.scores, ...(parsed.scores || {}) },
+                            trainingHistory: { ...DEFAULT_STATE.trainingHistory, ...(parsed.trainingHistory || {}) },
+                            dailyCompleted: { ...DEFAULT_STATE.dailyCompleted, ...(parsed.dailyCompleted || {}) },
+                            dailyAgentPlan: { ...DEFAULT_STATE.dailyAgentPlan, ...(parsed.dailyAgentPlan || {}) },
+                            adaptiveEngine: { ...DEFAULT_STATE.adaptiveEngine, ...(parsed.adaptiveEngine || {}) },
+                            seenQuestionIds: Array.isArray(parsed.seenQuestionIds) ? parsed.seenQuestionIds : [],
+                            history: Array.isArray(parsed.history) ? parsed.history : [],
+                            agentMessages: Array.isArray(parsed.agentMessages) ? parsed.agentMessages : []
+                        };
+                    } else {
+                        this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                    }
+
+                    const today = new Date().toISOString().slice(0, 10);
+                    if (this.state.dailyCompleted.date !== today) {
+                        this.state.dailyCompleted = { date: today, tasks: [] };
+                    }
+                    this.ensureDailyAgentPlan(false);
+                    this.saveState(false);
+                } catch (err) {
+                    this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                    this.ensureDailyAgentPlan(false);
+                }
+            },
+
+            saveState(updateUi = true) {
+                try {
+                    localStorage.setItem('cognis_lab_v2_state', JSON.stringify(this.state));
+                } catch (err) {
+                    console.warn('Error al guardar estado:', err);
+                }
+                if (updateUi) {
+                    this.updateHeaderProfile();
+                }
+            },
+
+            navigate(view) {
+                this.clearGameTimers();
+                this.currentView = view;
+                this.activeTest = null;
+                this.activeGame = null;
+
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    const isActive = btn.getAttribute('data-nav') === view;
+                    btn.classList.toggle('bg-indigo-600/25', isActive);
+                    btn.classList.toggle('text-white', isActive);
+                    btn.classList.toggle('border', isActive);
+                    btn.classList.toggle('border-indigo-500/40', isActive);
+                });
+
+                const container = document.getElementById('app-container');
+                if (!container) return;
+
+                let html = '';
+                try {
+                    switch (view) {
+                        case 'tests':
+                            html = this.renderTestsHub();
+                            break;
+                        case 'games':
+                            html = this.renderGamesHub();
+                            break;
+                        case 'daily':
+                            html = this.renderDailyRoutine();
+                            break;
+                        case 'agent':
+                            html = this.renderAgentView();
+                            break;
+                        case 'progress':
+                            html = this.renderProgressStudy();
+                            break;
+                        case 'psychology':
+                            html = this.renderPsychology();
+                            break;
+                        case 'dashboard':
+                        default:
+                            html = this.renderDashboard();
+                            break;
+                    }
+                } catch (err) {
+                    console.error('Error al renderizar vista:', err);
+                    html = `
+                    <div class="glass-card rounded-2xl p-6 border border-rose-500/30 space-y-3">
+                        <h2 class="text-base font-bold text-rose-300">No se pudo cargar esta sección</h2>
+                        <p class="text-xs text-slate-300">Vuelve al inicio o recarga la vista para continuar sin interrupciones.</p>
+                        <button onclick="app.navigate('dashboard')" class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold text-white">Ir a Inicio</button>
+                    </div>`;
+                }
+
+                container.innerHTML = `<div class="animate-fade-in">${html}</div>`;
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            },
+
+            updateHeaderProfile() {
+                const name = (this.state.profile && this.state.profile.name) ? this.state.profile.name : 'Usuario';
+                const age = this.state.profile ? this.state.profile.age : null;
+                const avatarEl = document.getElementById('header-avatar');
+                const usernameEl = document.getElementById('header-username');
+                const badgeEl = document.getElementById('header-demo-badge');
+                const syncDot = document.getElementById('sync-dot');
+                const syncLabel = document.getElementById('sync-label');
+
+                if (avatarEl) avatarEl.textContent = name.trim().charAt(0).toUpperCase() || 'U';
+                if (usernameEl) usernameEl.textContent = name;
+                if (badgeEl) badgeEl.textContent = typeof age === 'number' && !Number.isNaN(age) ? `${age} años` : 'Sin edad';
+                if (syncDot) syncDot.className = 'w-2 h-2 rounded-full bg-teal-400';
+                if (syncLabel) syncLabel.textContent = 'Guardado';
+            },
+
+            openProfileModal() {
+                const modal = document.getElementById('profile-modal');
+                if (!modal) return;
+                document.getElementById('prof-name').value = this.state.profile.name || 'Usuario';
+                document.getElementById('prof-age').value = this.state.profile.age || '';
+                document.getElementById('prof-gender').value = this.state.profile.gender || 'unspecified';
+                document.getElementById('prof-target-area').value = this.state.profile.targetArea || 'all';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            closeProfileModal() {
+                const modal = document.getElementById('profile-modal');
+                if (!modal) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            },
+
+            saveProfileForm(event) {
+                event.preventDefault();
+                const name = (document.getElementById('prof-name').value || '').trim() || 'Usuario';
+                const ageNum = parseInt(document.getElementById('prof-age').value, 10);
+                const gender = document.getElementById('prof-gender').value || 'unspecified';
+                const targetArea = document.getElementById('prof-target-area').value || 'all';
+
+                if (Number.isNaN(ageNum) || ageNum < 8 || ageNum > 105) {
+                    this.showToast('Introduce una edad válida entre 8 y 105 años', 'warning');
+                    return;
+                }
+
+                this.state.profile = { name, age: ageNum, gender, targetArea };
+                if (targetArea !== 'all') {
+                    this.state.adaptiveEngine.preferredFocus = targetArea;
+                }
+                this.ensureDailyAgentPlan(true);
+                this.saveState(true);
+                this.closeProfileModal();
+                this.showToast('Perfil y plan diario actualizados', 'success');
+                this.navigate(this.currentView);
+            },
+
+            resetDemoData() {
+                localStorage.removeItem('cognis_lab_v2_state');
+                this.state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+                this.ensureAgentWelcome();
+                this.ensureDailyAgentPlan(true);
+                this.saveState(true);
+                this.closeProfileModal();
+                this.showToast('Historial reiniciado', 'info');
+                this.navigate('dashboard');
+            },
+
+            getAgeBaselineIndex() {
+                const age = this.state.profile.age;
+                if (typeof age !== 'number' || Number.isNaN(age)) return 100;
+                if (age < 15) return 96;
+                if (age <= 29) return 102;
+                if (age <= 49) return 101;
+                if (age <= 64) return 99;
+                return 96;
+            },
+
+            getEvaluatedScoresList() {
+                return Object.values(this.state.scores).filter(v => typeof v === 'number' && !Number.isNaN(v));
+            },
+
+            getOverallIndex() {
+                const vals = this.getEvaluatedScoresList();
+                if (vals.length === 0) return null;
+                return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+            },
+
+            formatProfileAgeLabel() {
+                const age = this.state.profile && this.state.profile.age;
+                if (typeof age === 'number' && !Number.isNaN(age)) {
+                    return `${age} ${age === 1 ? 'año' : 'años'}`;
+                }
+                return 'Edad sin configurar';
+            },
+
+            renderDashboard() {
+                const overall = this.getOverallIndex();
+                const ageLabel = this.formatProfileAgeLabel();
+                const profileName = (this.state.profile && this.state.profile.name && this.state.profile.name.trim()) || 'Usuario';
+                const needKey = this.getNeedBasedDomain();
+                const needMeta = DOMAIN_META[needKey];
+                const recentFocus = this.state.adaptiveEngine.preferredFocus;
+                const focusLabel = recentFocus && recentFocus !== 'all' && DOMAIN_META[recentFocus]
+                    ? DOMAIN_META[recentFocus].name
+                    : needMeta.name;
+
+                return `
+                <div class="space-y-6">
+                    <div class="glass-card rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        <div class="space-y-2 max-w-2xl">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/25 text-xs font-semibold text-indigo-300">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> ${ageLabel}
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-bold text-white">Hola, ${profileName}</h1>
+                            <p class="text-sm text-slate-300">
+                                Tu entrenamiento diario está unificado para tu edad (${ageLabel}) y enfocado en <strong class="text-indigo-300">${focusLabel}</strong>.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 shrink-0">
+                            <button onclick="app.navigate('daily')" class="btn-primary px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-2">
+                                <i data-lucide="flame" class="w-4 h-4"></i> Ir a Rutina Diaria
+                            </button>
+                            <button onclick="app.navigate('agent')" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-200 transition flex items-center gap-2">
+                                <i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i> Hablar con el Agente
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="text-xs text-slate-400">Índice Global Estimado</div>
+                            <div class="${overall !== null ? 'text-2xl font-extrabold text-white mt-1' : 'text-base font-semibold text-slate-400 mt-2'}">${overall !== null ? overall : 'Sin evaluar'}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">${overall !== null ? 'Calculado con áreas evaluadas' : 'Completa un test para obtener índice'}</div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="text-xs text-slate-400">Necesidad Prioritaria</div>
+                            <div class="text-lg font-bold text-indigo-300 mt-1">${focusLabel}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">Ajustado a tu perfil y progreso</div>
+                        </div>
+                        <div class="glass-card rounded-2xl p-5">
+                            <div class="text-xs text-slate-400">Sesiones Completadas</div>
+                            <div class="text-2xl font-extrabold text-teal-300 mt-1">${(this.state.history || []).length}</div>
+                            <div class="text-[11px] text-slate-500 mt-1">Racha activa: ${this.state.streak || 1} día(s)</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        ${Object.values(DOMAIN_META).map(d => {
+                            const score = this.state.scores[d.key];
+                            const hasScore = typeof score === 'number' && !Number.isNaN(score);
+                            return `
+                        <div class="glass-card glass-card-hover rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-xs font-bold text-white">${d.shortName}</span>
+                                    <i data-lucide="${d.icon}" class="w-4 h-4" style="color:${d.color}"></i>
+                                </div>
+                                <div class="${hasScore ? 'text-xl font-extrabold text-white' : 'text-xs font-semibold text-slate-400 py-1'}">${hasScore ? score : 'Sin evaluar'}</div>
+                                <p class="text-[11px] text-slate-400 mt-1 line-clamp-2">${d.desc}</p>
+                            </div>
+                            <button onclick="app.startTest('${d.key}', 'Test de ${d.name}')" class="mt-3 w-full py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 border border-white/10 text-indigo-200 transition">
+                                Evaluar área
+                            </button>
+                        </div>
+                        `;
+                        }).join('')}
+                    </div>
+                </div>
+                `;
+            },
+
+            renderTestsHub() {
+                return `
+                <div class="space-y-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Tests Cognitivos</h1>
+                        <p class="text-slate-400 text-sm">Evaluaciones por dominio o batería mixta sin repetir preguntas ya vistas.</p>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-indigo-500/25">
+                        <div>
+                            <h2 class="text-lg font-bold text-white">Evaluación Completa Multidominio</h2>
+                            <p class="text-xs sm:text-sm text-slate-300 mt-1">10 preguntas seleccionadas entre las cinco áreas cognitivas.</p>
+                        </div>
+                        <button onclick="app.startTest('mixed', 'Evaluación Completa Multidominio')" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white shrink-0">
+                            Comenzar evaluación
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${Object.values(DOMAIN_META).map(d => `
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2 mb-2">
+                                    <i data-lucide="${d.icon}" class="w-4 h-4" style="color:${d.color}"></i>
+                                    <h3 class="text-base font-bold text-white">${d.name}</h3>
+                                </div>
+                                <p class="text-xs text-slate-400">${d.desc}</p>
+                            </div>
+                            <button onclick="app.startTest('${d.key}', 'Test de ${d.name}')" class="w-full py-2.5 rounded-xl text-xs font-semibold btn-primary text-white">
+                                Iniciar test
+                            </button>
+                        </div>
+                        `).join('')}
+                    </div>
+                </div>
+                `;
+            },
+
+            pickQuestionsForMode(mode, count = 8) {
+                const seen = new Set(this.state.seenQuestionIds || []);
+                let pool = mode === 'mixed'
+                    ? [...FULL_QUESTION_BANK]
+                    : FULL_QUESTION_BANK.filter(q => q.domain === mode);
+
+                if (pool.length === 0) pool = [...FULL_QUESTION_BANK];
+
+                let unseen = pool.filter(q => !seen.has(q.id));
+                if (unseen.length < count) {
+                    const remainingNeeded = count - unseen.length;
+                    const seenPool = pool.filter(q => seen.has(q.id)).sort(() => Math.random() - 0.5);
+                    unseen = [...unseen, ...seenPool.slice(0, remainingNeeded)];
+                }
+
+                const bias = this.state.adaptiveEngine.difficultyBias || 0;
+                const sortedByFit = [...unseen].sort((a, b) => {
+                    const targetDiff = bias > 0.3 ? 3 : bias < -0.3 ? 1 : 2;
+                    return Math.abs((a.difficulty || 2) - targetDiff) - Math.abs((b.difficulty || 2) - targetDiff) + (Math.random() - 0.5);
+                });
+
+                return sortedByFit.slice(0, Math.min(count, sortedByFit.length));
+            },
+
+            startTest(mode, title) {
+                const questions = this.pickQuestionsForMode(mode, mode === 'mixed' ? 10 : 6);
+                this.activeTest = {
+                    mode,
+                    title,
+                    questions,
+                    currentIndex: 0,
+                    answers: [],
+                    startedAt: Date.now()
+                };
+                this.renderActiveTest();
+            },
+
+            renderActiveTest() {
+                const test = this.activeTest;
+                if (!test) return;
+                const container = document.getElementById('app-container');
+                if (!container) return;
+
+                if (test.currentIndex >= test.questions.length) {
+                    this.finishTest();
+                    return;
+                }
+
+                const q = test.questions[test.currentIndex];
+                const progressPct = Math.round(((test.currentIndex) / test.questions.length) * 100);
+                const domainInfo = DOMAIN_META[q.domain] || DOMAIN_META.fluid;
+
+                container.innerHTML = `
+                <div class="max-w-3xl mx-auto space-y-6 animate-fade-in">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-semibold text-indigo-300 uppercase tracking-wider">${test.title}</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Pregunta ${test.currentIndex + 1} de ${test.questions.length} · ${domainInfo.name}</div>
+                        </div>
+                        <button onclick="app.navigate('tests')" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300">
+                            Salir
+                        </button>
+                    </div>
+
+                    <div class="w-full h-2 rounded-full bg-slate-900 overflow-hidden">
+                        <div class="h-full bg-indigo-500 transition-all duration-300" style="width:${progressPct}%"></div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 space-y-5">
+                        <h2 class="text-lg sm:text-xl font-bold text-white leading-snug">${q.prompt}</h2>
+                        <div class="space-y-2.5">
+                            ${q.options.map((opt, idx) => `
+                            <button onclick="app.answerQuestion(${idx})" class="option-btn w-full text-left px-4 py-3.5 rounded-xl text-sm text-slate-100 font-medium flex items-center justify-between">
+                                <span>${opt}</span>
+                                <span class="text-xs text-slate-400">${String.fromCharCode(65 + idx)}</span>
+                            </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            answerQuestion(optionIdx) {
+                const test = this.activeTest;
+                if (!test) return;
+                const q = test.questions[test.currentIndex];
+                const isCorrect = optionIdx === q.answer;
+                test.answers.push({
+                    questionId: q.id,
+                    domain: q.domain,
+                    selected: optionIdx,
+                    correct: isCorrect
+                });
+
+                if (!this.state.seenQuestionIds.includes(q.id)) {
+                    this.state.seenQuestionIds.push(q.id);
+                }
+
+                test.currentIndex += 1;
+                this.renderActiveTest();
+            },
+
+            finishTest() {
+                const test = this.activeTest;
+                if (!test) return;
+
+                const total = test.questions.length;
+                const correct = test.answers.filter(a => a.correct).length;
+                const errors = total - correct;
+                const accuracyPct = total > 0 ? Math.round((correct / total) * 100) : 0;
+                const durationSec = Math.max(1, Math.round((Date.now() - test.startedAt) / 1000));
+                const ageMean = this.getAgeBaselineIndex();
+
+                const domainStats = {};
+                test.answers.forEach(a => {
+                    if (!domainStats[a.domain]) domainStats[a.domain] = { correct: 0, total: 0 };
+                    domainStats[a.domain].total += 1;
+                    if (a.correct) domainStats[a.domain].correct += 1;
+                });
+
+                Object.entries(domainStats).forEach(([domKey, st]) => {
+                    const acc = st.correct / st.total;
+                    const estimated = Math.min(142, Math.max(65, Math.round(ageMean + (acc - 0.5) * 32)));
+                    const prev = this.state.scores[domKey];
+                    this.state.scores[domKey] = typeof prev === 'number' && !Number.isNaN(prev)
+                        ? Math.round(prev * 0.45 + estimated * 0.55)
+                        : estimated;
+                });
+
+                const entry = {
+                    id: `res_${Date.now()}`,
+                    title: test.title,
+                    date: new Date().toLocaleDateString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+                    correct,
+                    total,
+                    errors,
+                    accuracyPct,
+                    durationSec,
+                    domainStats
+                };
+
+                this.state.history.unshift(entry);
+                this.state.history = this.state.history.slice(0, 30);
+
+                const today = new Date().toISOString().slice(0, 10);
+                if (!this.state.dailyCompleted || this.state.dailyCompleted.date !== today) {
+                    this.state.dailyCompleted = { date: today, tasks: [] };
+                }
+                const matchingDaily = (this.state.dailyAgentPlan && this.state.dailyAgentPlan.tasks || [])
+                    .find(t => t.action && t.action.includes(test.mode));
+                if (matchingDaily && !this.state.dailyCompleted.tasks.includes(matchingDaily.id)) {
+                    this.state.dailyCompleted.tasks.push(matchingDaily.id);
+                }
+
+                this.ensureDailyAgentPlan(false);
+                this.saveState(true);
+                this.activeTest = null;
+
+                const container = document.getElementById('app-container');
+                container.innerHTML = `
+                <div class="max-w-2xl mx-auto glass-card rounded-2xl p-6 sm:p-8 space-y-6 animate-fade-in">
+                    <div>
+                        <div class="text-xs font-semibold uppercase tracking-wider text-teal-300">Sesión completada</div>
+                        <h2 class="text-2xl font-bold text-white mt-1">${entry.title}</h2>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10">
+                            <div class="text-[11px] text-slate-400">Aciertos</div>
+                            <div class="text-xl font-bold text-teal-300 mt-0.5">${correct}/${total}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10">
+                            <div class="text-[11px] text-slate-400">Precisión</div>
+                            <div class="text-xl font-bold text-white mt-0.5">${accuracyPct}%</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10">
+                            <div class="text-[11px] text-slate-400">Errores</div>
+                            <div class="text-xl font-bold text-rose-300 mt-0.5">${errors}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-white/10">
+                            <div class="text-[11px] text-slate-400">Tiempo</div>
+                            <div class="text-xl font-bold text-indigo-300 mt-0.5">${durationSec}s</div>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="app.navigate('daily')" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white">Continuar Rutina Diaria</button>
+                        <button onclick="app.navigate('progress')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-200">Ver Progreso</button>
+                    </div>
+                </div>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            // =====================================================================
+            // ENTRENAMIENTO DE JUEGOS Y GRÁFICAS DE TIEMPO POR EJERCICIO
+            // =====================================================================
+            getTrainingTargetSeconds(gameType) {
+                const age = this.state.profile.age;
+                const base = gameType === 'memory' ? 14 : gameType === 'stroop' ? 12 : 11;
+                if (typeof age !== 'number' || Number.isNaN(age)) return base;
+                if (age < 15) return Number((base + 1.8).toFixed(1));
+                if (age <= 29) return Number((base - 0.8).toFixed(1));
+                if (age <= 49) return base;
+                if (age <= 64) return Number((base + 1.5).toFixed(1));
+                return Number((base + 2.8).toFixed(1));
+            },
+
+            renderSingleTrainingChart(gameType, color) {
+                const records = (this.state.trainingHistory && this.state.trainingHistory[gameType]) || [];
+                const targetSec = this.getTrainingTargetSeconds(gameType);
+
+                if (records.length === 0) {
+                    return `
+                    <div class="mt-3 pt-3 border-t border-white/10">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+                            <span>Sin sesiones registradas</span>
+                            <span>Media edad: <strong class="text-amber-300">${targetSec}s</strong></span>
+                        </div>
+                        <div class="h-20 rounded-xl bg-slate-950/60 border border-white/[0.05] flex items-center justify-center text-[11px] text-slate-500">
+                            Juega una ronda para ver tu curva de tiempo
+                        </div>
+                    </div>
+                    `;
+                }
+
+                const slice = records.slice(-8);
+                const width = 240;
+                const height = 84;
+                const padX = 16;
+                const padY = 14;
+                const plotW = width - padX * 2;
+                const plotH = height - padY * 2;
+                const maxSec = Math.max(targetSec + 5, ...slice.map(r => r.seconds), 6);
+                const minSec = Math.max(1, Math.min(targetSec - 3, ...slice.map(r => r.seconds)) - 1);
+
+                const toY = (s) => {
+                    const ratio = (s - minSec) / Math.max(1, (maxSec - minSec));
+                    return padY + plotH - Math.min(1, Math.max(0, ratio)) * plotH;
+                };
+
+                const pts = slice.map((r, i) => {
+                    const x = slice.length === 1 ? width / 2 : padX + (i / (slice.length - 1)) * plotW;
+                    const y = toY(r.seconds);
+                    return `${x.toFixed(1)},${y.toFixed(1)}`;
+                }).join(' ');
+
+                const meanY = toY(targetSec);
+                const lastSec = slice[slice.length - 1].seconds;
+
+                return `
+                <div class="mt-3 pt-3 border-t border-white/10 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-slate-400">Media edad: <strong class="text-amber-300">${targetSec}s</strong></span>
+                        <span class="font-semibold text-white">Último: ${lastSec}s</span>
+                    </div>
+                    <div class="bg-slate-950/70 rounded-xl p-2 border border-white/[0.05]">
+                        <svg viewBox="0 0 ${width} ${height}" class="w-full h-20 overflow-visible">
+                            <line x1="${padX}" y1="${meanY.toFixed(1)}" x2="${width - padX}" y2="${meanY.toFixed(1)}" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="3 3" />
+                            ${slice.length > 1 ? `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />` : ''}
+                            ${slice.map((r, i) => {
+                                const x = slice.length === 1 ? width / 2 : padX + (i / (slice.length - 1)) * plotW;
+                                const y = toY(r.seconds);
+                                return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="${color}" />`;
+                            }).join('')}
+                        </svg>
+                    </div>
+                </div>
+                `;
+            },
+
+            renderGamesHub() {
+                const games = [
+                    {
+                        type: 'memory',
+                        title: 'Memoria de Secuencias',
+                        domain: 'Memoria de Trabajo',
+                        color: '#FBBF24',
+                        desc: 'Observa la secuencia iluminada y repítela en el mismo orden.'
+                    },
+                    {
+                        type: 'stroop',
+                        title: 'Test de Stroop',
+                        domain: 'Velocidad de Procesamiento',
+                        color: '#34D399',
+                        desc: 'Elige el color de la tinta, no la palabra escrita.'
+                    },
+                    {
+                        type: 'math',
+                        title: 'Cálculo Relámpago',
+                        domain: 'Razonamiento Fluido',
+                        color: '#A78BFA',
+                        desc: 'Resuelve operaciones rápidas y precisas antes de que acabe el tiempo.'
+                    }
+                ];
+
+                return `
+                <div class="space-y-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Entrenamiento Cognitivo</h1>
+                        <p class="text-slate-400 text-sm">Ejercicios interactivos con seguimiento de tiempo comparado con la media por edad.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        ${games.map(g => `
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider mb-1" style="color:${g.color}">${g.domain}</div>
+                                <h2 class="text-lg font-bold text-white">${g.title}</h2>
+                                <p class="text-xs text-slate-400 mt-1.5">${g.desc}</p>
+                                ${this.renderSingleTrainingChart(g.type, g.color)}
+                            </div>
+                            <button onclick="app.startGame('${g.type}')" class="mt-4 w-full py-2.5 rounded-xl text-xs font-semibold btn-primary text-white">
+                                Jugar ahora
+                            </button>
+                        </div>
+                        `).join('')}
+                    </div>
+                </div>
+                `;
+            },
+
+            clearGameTimers() {
+                if (this.gameTimerInterval) {
+                    clearInterval(this.gameTimerInterval);
+                    this.gameTimerInterval = null;
+                }
+                if (this.memorySeqTimer) {
+                    clearTimeout(this.memorySeqTimer);
+                    this.memorySeqTimer = null;
+                }
+            },
+
+            recordTrainingTime(gameType, seconds) {
+                const cleanSec = Math.max(1, Number(Number(seconds).toFixed(1)));
+                if (!this.state.trainingHistory[gameType]) {
+                    this.state.trainingHistory[gameType] = [];
+                }
+                this.state.trainingHistory[gameType].push({
+                    seconds: cleanSec,
+                    date: new Date().toISOString()
+                });
+                this.state.trainingHistory[gameType] = this.state.trainingHistory[gameType].slice(-20);
+
+                const today = new Date().toISOString().slice(0, 10);
+                if (!this.state.dailyCompleted || this.state.dailyCompleted.date !== today) {
+                    this.state.dailyCompleted = { date: today, tasks: [] };
+                }
+                const matchingDaily = (this.state.dailyAgentPlan && this.state.dailyAgentPlan.tasks || [])
+                    .find(t => t.action && t.action.includes(`'${gameType}'`));
+                if (matchingDaily && !this.state.dailyCompleted.tasks.includes(matchingDaily.id)) {
+                    this.state.dailyCompleted.tasks.push(matchingDaily.id);
+                }
+                this.saveState(true);
+            },
+
+            startGame(type) {
+                this.clearGameTimers();
+                const container = document.getElementById('app-container');
+                if (!container) return;
+
+                if (type === 'memory') {
+                    this.startMemoryGame(container);
+                } else if (type === 'stroop') {
+                    this.startStroopGame(container);
+                } else {
+                    this.startMathGame(container);
+                }
+            },
+
+            startMemoryGame(container) {
+                const seq = Array.from({ length: 4 }, () => Math.floor(Math.random() * 9));
+                let userStep = 0;
+                const startTime = Date.now();
+
+                container.innerHTML = `
+                <div class="max-w-md mx-auto glass-card rounded-2xl p-6 space-y-5 text-center animate-fade-in">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-white">Memoria de Secuencias</h2>
+                        <button onclick="app.navigate('games')" class="text-xs text-slate-400 hover:text-white">Volver</button>
+                    </div>
+                    <p id="mem-status" class="text-xs text-teal-300 font-medium">Observa la secuencia...</p>
+                    <div class="grid grid-cols-3 gap-3 max-w-[240px] mx-auto">
+                        ${Array.from({ length: 9 }, (_, i) => `
+                        <button id="mem-tile-${i}" onclick="app.handleMemoryClick(${i})" class="memory-tile h-16 rounded-xl bg-slate-800/90 border border-white/10 hover:border-indigo-400/50"></button>
+                        `).join('')}
+                    </div>
+                </div>
+                `;
+
+                this.activeGame = { type: 'memory', seq, getStep: () => userStep, setStep: (v) => { userStep = v; }, startTime, locked: true };
+
+                let idx = 0;
+                const playNext = () => {
+                    if (idx >= seq.length) {
+                        if (this.activeGame) this.activeGame.locked = false;
+                        const st = document.getElementById('mem-status');
+                        if (st) st.textContent = 'Ahora repite el orden pulsando las casillas.';
+                        return;
+                    }
+                    const tile = document.getElementById(`mem-tile-${seq[idx]}`);
+                    if (tile) {
+                        tile.classList.add('active-flash');
+                        setTimeout(() => tile.classList.remove('active-flash'), 420);
+                    }
+                    idx += 1;
+                    this.memorySeqTimer = setTimeout(playNext, 650);
+                };
+                this.memorySeqTimer = setTimeout(playNext, 500);
+            },
+
+            handleMemoryClick(tileIdx) {
+                const g = this.activeGame;
+                if (!g || g.type !== 'memory' || g.locked) return;
+                const step = g.getStep();
+                const tile = document.getElementById(`mem-tile-${tileIdx}`);
+
+                if (g.seq[step] === tileIdx) {
+                    if (tile) {
+                        tile.classList.add('user-flash');
+                        setTimeout(() => tile.classList.remove('user-flash'), 220);
+                    }
+                    const nextStep = step + 1;
+                    g.setStep(nextStep);
+                    if (nextStep >= g.seq.length) {
+                        const elapsed = (Date.now() - g.startTime) / 1000;
+                        this.recordTrainingTime('memory', elapsed);
+                        this.showToast(`Secuencia completada en ${elapsed.toFixed(1)}s`, 'success');
+                        this.navigate('games');
+                    }
+                } else {
+                    if (tile) {
+                        tile.classList.add('error-flash');
+                        setTimeout(() => tile.classList.remove('error-flash'), 350);
+                    }
+                    const elapsed = (Date.now() - g.startTime) / 1000;
+                    this.recordTrainingTime('memory', elapsed);
+                    this.showToast('Secuencia incorrecta. Tiempo registrado.', 'warning');
+                    this.navigate('games');
+                }
+            },
+
+            startStroopGame(container) {
+                const colors = [
+                    { name: 'ROJO', hex: '#F87171' },
+                    { name: 'AZUL', hex: '#60A5FA' },
+                    { name: 'VERDE', hex: '#34D399' },
+                    { name: 'AMARILLO', hex: '#FBBF24' }
+                ];
+                let round = 0;
+                const maxRounds = 5;
+                const startTime = Date.now();
+                let currentTarget = null;
+
+                const renderRound = () => {
+                    const wordObj = colors[Math.floor(Math.random() * colors.length)];
+                    let inkObj = colors[Math.floor(Math.random() * colors.length)];
+                    if (inkObj.name === wordObj.name) {
+                        inkObj = colors[(colors.indexOf(inkObj) + 1) % colors.length];
+                    }
+                    currentTarget = inkObj.name;
+
+                    container.innerHTML = `
+                    <div class="max-w-md mx-auto glass-card rounded-2xl p-6 space-y-5 text-center animate-fade-in">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-bold text-white">Test de Stroop (${round + 1}/${maxRounds})</h2>
+                            <button onclick="app.navigate('games')" class="text-xs text-slate-400 hover:text-white">Volver</button>
+                        </div>
+                        <p class="text-xs text-slate-400">Pulsa el color de la <strong class="text-white">TINTA</strong>, no el texto.</p>
+                        <div class="py-6 rounded-xl bg-slate-900/90 border border-white/10 text-3xl font-extrabold tracking-wider" style="color:${inkObj.hex}">
+                            ${wordObj.name}
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            ${colors.map(c => `
+                            <button onclick="app.handleStroopChoice('${c.name}')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-white">
+                                ${c.name}
+                            </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    `;
+                };
+
+                this.activeGame = {
+                    type: 'stroop',
+                    pick: (chosen) => {
+                        if (chosen === currentTarget) {
+                            round += 1;
+                            if (round >= maxRounds) {
+                                const elapsed = (Date.now() - startTime) / 1000;
+                                this.recordTrainingTime('stroop', elapsed);
+                                this.showToast(`Stroop completado en ${elapsed.toFixed(1)}s`, 'success');
+                                this.navigate('games');
+                            } else {
+                                renderRound();
+                            }
+                        } else {
+                            this.showToast('Ese no es el color de la tinta, inténtalo de nuevo', 'warning');
+                        }
+                    }
+                };
+
+                renderRound();
+            },
+
+            handleStroopChoice(chosen) {
+                if (this.activeGame && this.activeGame.type === 'stroop') {
+                    this.activeGame.pick(chosen);
+                }
+            },
+
+            startMathGame(container) {
+                let round = 0;
+                const maxRounds = 5;
+                const startTime = Date.now();
+                let currentAns = 0;
+
+                const nextOp = () => {
+                    const a = Math.floor(Math.random() * 14) + 3;
+                    const b = Math.floor(Math.random() * 11) + 2;
+                    const isAdd = Math.random() > 0.35;
+                    const prompt = isAdd ? `${a} + ${b}` : `${a + b} - ${b}`;
+                    currentAns = isAdd ? a + b : a;
+                    const choices = new Set([currentAns]);
+                    while (choices.size < 4) {
+                        const delta = Math.floor(Math.random() * 7) - 3;
+                        const cand = currentAns + (delta === 0 ? 2 : delta);
+                        if (cand >= 0) choices.add(cand);
+                    }
+                    const shuffled = Array.from(choices).sort(() => Math.random() - 0.5);
+
+                    container.innerHTML = `
+                    <div class="max-w-md mx-auto glass-card rounded-2xl p-6 space-y-5 text-center animate-fade-in">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-lg font-bold text-white">Cálculo Relámpago (${round + 1}/${maxRounds})</h2>
+                            <button onclick="app.navigate('games')" class="text-xs text-slate-400 hover:text-white">Volver</button>
+                        </div>
+                        <div class="py-6 rounded-xl bg-slate-900/90 border border-white/10 text-3xl font-extrabold text-indigo-300">
+                            ${prompt} = ?
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            ${shuffled.map(val => `
+                            <button onclick="app.handleMathChoice(${val})" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-sm font-bold text-white">
+                                ${val}
+                            </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    `;
+                };
+
+                this.activeGame = {
+                    type: 'math',
+                    pick: (val) => {
+                        if (val === currentAns) {
+                            round += 1;
+                            if (round >= maxRounds) {
+                                const elapsed = (Date.now() - startTime) / 1000;
+                                this.recordTrainingTime('math', elapsed);
+                                this.showToast(`Cálculo completado en ${elapsed.toFixed(1)}s`, 'success');
+                                this.navigate('games');
+                            } else {
+                                nextOp();
+                            }
+                        } else {
+                            this.showToast('Resultado incorrecto, prueba otra opción', 'warning');
+                        }
+                    }
+                };
+
+                nextOp();
+            },
+
+            handleMathChoice(val) {
+                if (this.activeGame && this.activeGame.type === 'math') {
+                    this.activeGame.pick(val);
+                }
+            },
+
+            // =====================================================================
+            // AGENTE PERSONALIZADOR EN ESPAÑOL
+            // =====================================================================
+            ensureAgentWelcome() {
+                if (!Array.isArray(this.state.agentMessages) || this.state.agentMessages.length === 0) {
+                    const name = this.state.profile.name || 'Usuario';
+                    this.state.agentMessages = [
+                        {
+                            role: 'assistant',
+                            text: `Hola ${name}. Cuéntame en tus palabras qué quieres mejorar o cómo prefieres entrenar hoy —por ejemplo, memoria, rapidez, lógica o un ritmo más tranquilo— y ajustaré tu plan diario contigo.`
+                        }
+                    ];
+                }
+            },
+
+            detectRequestedDomain(text) {
+                const t = text.toLowerCase();
+                if (t.includes('memoria') || t.includes('recordar') || t.includes('secuencia')) return 'working_memory';
+                if (t.includes('velocidad') || t.includes('rapidez') || t.includes('rápido') || t.includes('atención') || t.includes('stroop')) return 'processing_speed';
+                if (t.includes('lógica') || t.includes('logica') || t.includes('fluido') || t.includes('números') || t.includes('numeros') || t.includes('cálculo') || t.includes('calculo')) return 'fluid';
+                if (t.includes('espacial') || t.includes('giro') || t.includes('figuras') || t.includes('geom')) return 'spatial';
+                if (t.includes('verbal') || t.includes('palabras') || t.includes('lenguaje') || t.includes('comprensión') || t.includes('comprension')) return 'verbal';
+                return null;
+            },
+
+            buildThoughtfulAgentReply(userText) {
+                const t = userText.toLowerCase();
+                const detectedDomain = this.detectRequestedDomain(t);
+                const ageProfile = this.getAgeTrainingProfile();
+                const engine = this.state.adaptiveEngine;
+
+                let biasChange = 0;
+                let paceMessage = '';
+                if (t.includes('más fácil') || t.includes('mas facil') || t.includes('tranquilo') || t.includes('sin prisas') || t.includes('pausado')) {
+                    biasChange = -0.5;
+                    paceMessage = 'He rebajado un punto la exigencia inmediata para que avances con soltura y sin agobios.';
+                } else if (t.includes('más difícil') || t.includes('mas dificil') || t.includes('reto') || t.includes('exigente') || t.includes('difícil')) {
+                    biasChange = 0.5;
+                    paceMessage = 'He subido la exigencia del plan para proponerte retos más demandantes.';
+                }
+
+                engine.difficultyBias = Math.max(-1, Math.min(1, Number(((engine.difficultyBias || 0) + biasChange).toFixed(2))));
+                engine.interactionCount = (engine.interactionCount || 0) + 1;
+                engine.customNotes = [...(engine.customNotes || []).slice(-4), userText.trim()];
+
+                if (detectedDomain) {
+                    engine.preferredFocus = detectedDomain;
+                    this.state.profile.targetArea = detectedDomain;
+                }
+
+                this.ensureDailyAgentPlan(true);
+                this.saveState(true);
+
+                const activeDomainKey = engine.preferredFocus && engine.preferredFocus !== 'all'
+                    ? engine.preferredFocus
+                    : this.getNeedBasedDomain();
+                const domMeta = DOMAIN_META[activeDomainKey] || DOMAIN_META.working_memory;
+                const currentScore = this.state.scores[activeDomainKey];
+                const scoreContext = typeof currentScore === 'number' && !Number.isNaN(currentScore)
+                    ? `En ${domMeta.name} tienes actualmente un índice de ${currentScore}.`
+                    : `${domMeta.name} todavía no tiene puntuación evaluada, así que iremos construyendo base desde cero.`;
+
+                const focusSentence = detectedDomain
+                    ? `He centrado tu prioridad en **${domMeta.name}** tal como me pediste. ${scoreContext}`
+                    : `Mantengo el enfoque conectado con **${domMeta.name}** (${ageProfile.bracket.toLowerCase()}). ${scoreContext}`;
+
+                const extraPace = paceMessage ? ` ${paceMessage}` : '';
+                return `${focusSentence}${extraPace} Ya he renovado tu **Rutina Diaria** con bloques ordenados para que practiques esto hoy mismo.`;
+            },
+
+            sendAgentMessage() {
+                const input = document.getElementById('agent-input');
+                if (!input) return;
+                const text = input.value.trim();
+                if (!text) return;
+
+                this.ensureAgentWelcome();
+                this.state.agentMessages.push({ role: 'user', text });
+                const reply = this.buildThoughtfulAgentReply(text);
+                this.state.agentMessages.push({ role: 'assistant', text: reply });
+                this.state.agentMessages = this.state.agentMessages.slice(-24);
+                input.value = '';
+                this.saveState(true);
+                this.navigate('agent');
+            },
+
+            renderAgentView() {
+                this.ensureAgentWelcome();
+                const messages = this.state.agentMessages || [];
+                const activeFocus = this.state.adaptiveEngine.preferredFocus && this.state.adaptiveEngine.preferredFocus !== 'all'
+                    ? DOMAIN_META[this.state.adaptiveEngine.preferredFocus]?.name
+                    : DOMAIN_META[this.getNeedBasedDomain()]?.name;
+
+                return `
+                <div class="max-w-4xl mx-auto space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Agente Personalizador</h1>
+                            <p class="text-slate-400 text-sm">Habla en primera persona sobre lo que quieres mejorar y adaptaré tu entrenamiento diario.</p>
+                        </div>
+                        <span class="px-3 py-1.5 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-xs font-semibold text-indigo-300 self-start sm:self-center">
+                            Enfoque activo: ${activeFocus || 'General'}
+                        </span>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+                        <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+                            ${messages.map(m => {
+                                const isUser = m.role === 'user';
+                                return `
+                                <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+                                    <div class="max-w-[85%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${isUser
+                                        ? 'bg-indigo-600/30 border border-indigo-500/40 text-white'
+                                        : 'bg-slate-900/90 border border-white/10 text-slate-200'}">
+                                        ${m.text}
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                            <button onclick="document.getElementById('agent-input').value='Quiero mejorar mi memoria y hacerlo a un ritmo tranquilo'; app.sendAgentMessage();" class="px-3 py-1.5 rounded-xl text-[11px] bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300">
+                                Mejorar memoria a ritmo tranquilo
+                            </button>
+                            <button onclick="document.getElementById('agent-input').value='Necesito entrenar más rapidez y atención con un reto mayor'; app.sendAgentMessage();" class="px-3 py-1.5 rounded-xl text-[11px] bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300">
+                                Más rapidez y reto mayor
+                            </button>
+                            <button onclick="document.getElementById('agent-input').value='Quiero enfocarme en razonamiento lógico y números'; app.sendAgentMessage();" class="px-3 py-1.5 rounded-xl text-[11px] bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-300">
+                                Enfocar en lógica y números
+                            </button>
+                        </div>
+
+                        <form onsubmit="event.preventDefault(); app.sendAgentMessage();" class="flex gap-2.5 pt-1">
+                            <input id="agent-input" type="text" placeholder="Escribe qué quieres mejorar o cómo prefieres entrenar..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-950/90 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-500">
+                            <button type="submit" class="btn-primary px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5">
+                                <i data-lucide="send" class="w-4 h-4"></i> Enviar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                `;
+            },
+
+            // =====================================================================
+            // VISTA 4: ENTRENAMIENTO DIARIO UNIFICADO Y PERSONALIZADO
+            // =====================================================================
+            getDaySeedNumber(dateStr) {
+                let hash = 0;
+                for (let i = 0; i < dateStr.length; i++) {
+                    hash = (hash * 31 + dateStr.charCodeAt(i)) % 100000;
+                }
+                return hash;
+            },
+
+            getNeedBasedDomain() {
+                const pref = this.state.adaptiveEngine.preferredFocus || this.state.profile.targetArea;
+                if (pref && pref !== 'all' && DOMAIN_META[pref]) {
+                    return pref;
+                }
+                const evaluated = Object.entries(this.state.scores)
+                    .filter(([, v]) => typeof v === 'number' && !Number.isNaN(v))
+                    .sort((a, b) => a[1] - b[1]);
+                if (evaluated.length > 0) {
+                    return evaluated[0][0];
+                }
+                return 'working_memory';
+            },
+
+            getAgeTrainingProfile() {
+                const rawAge = this.state.profile.age;
+                const age = typeof rawAge === 'number' && !Number.isNaN(rawAge) ? rawAge : 25;
+                if (age < 15) {
+                    return {
+                        age,
+                        bracket: 'Joven (menos de 15 años)',
+                        paceLabel: 'Ritmo Guiado y Visual',
+                        sessionMinutes: 8,
+                        focusNote: 'Enfoque claro con pasos progresivos y apoyo visual.'
+                    };
+                }
+                if (age <= 29) {
+                    return {
+                        age,
+                        bracket: 'Adulto Joven (15–29 años)',
+                        paceLabel: 'Ritmo Dinámico',
+                        sessionMinutes: 10,
+                        focusNote: 'Mayor agilidad de respuesta y precisión bajo presión moderada.'
+                    };
+                }
+                if (age <= 49) {
+                    return {
+                        age,
+                        bracket: 'Adulto (30–49 años)',
+                        paceLabel: 'Ritmo Equilibrado',
+                        sessionMinutes: 10,
+                        focusNote: 'Equilibrio entre rapidez, memoria de trabajo y resolución analítica.'
+                    };
+                }
+                if (age <= 64) {
+                    return {
+                        age,
+                        bracket: 'Madurez (50–64 años)',
+                        paceLabel: 'Precisión y Constancia',
+                        sessionMinutes: 10,
+                        focusNote: 'Prioridad en exactitud, atención sostenida y consolidación sin prisas.'
+                    };
+                }
+                return {
+                    age,
+                    bracket: 'Senior (65+ años)',
+                    paceLabel: 'Ritmo Pausado y Claro',
+                    sessionMinutes: 8,
+                    focusNote: 'Enunciados claros, lectura cómoda y avance sostenido sin sobrecarga.'
+                };
+            },
+
+            buildDailyPlanForToday(forceNewVariant = false) {
+                const today = new Date().toISOString().slice(0, 10);
+                const needKey = this.getNeedBasedDomain();
+                const needMeta = DOMAIN_META[needKey] || DOMAIN_META.working_memory;
+                const ageProfile = this.getAgeTrainingProfile();
+                const bias = this.state.adaptiveEngine.difficultyBias || 0;
+                const intensityLabel = bias > 0.4 ? 'Exigencia Alta' : bias < -0.3 ? 'Exigencia Suave' : ageProfile.paceLabel;
+
+                const needScore = this.state.scores[needKey];
+                const needReason = typeof needScore === 'number'
+                    ? `tu puntuación actual en ${needMeta.name} es ${needScore}`
+                    : `${needMeta.name} es el área prioritaria configurada`;
+
+                const gameCatalog = [
+                    {
+                        id: 'game_memory_seq',
+                        gameType: 'memory',
+                        domainKey: 'working_memory',
+                        title: 'Secuencia de Memoria en Orden',
+                        domain: 'Memoria de Trabajo',
+                        desc: `Retén y repite el orden exacto de las casillas (${intensityLabel}).`,
+                        cta: 'Entrenar bloque'
+                    },
+                    {
+                        id: 'game_stroop_ink',
+                        gameType: 'stroop',
+                        domainKey: 'processing_speed',
+                        title: 'Control Atencional y Tinta (Stroop)',
+                        domain: 'Velocidad de Procesamiento',
+                        desc: `Selecciona el color de la tinta evitando el impulso de leer la palabra (${intensityLabel}).`,
+                        cta: 'Entrenar bloque'
+                    },
+                    {
+                        id: 'game_math_flash',
+                        gameType: 'math',
+                        domainKey: 'fluid',
+                        title: 'Cálculo Relámpago Encadenado',
+                        domain: 'Razonamiento Fluido',
+                        desc: `Resuelve operaciones mentales encadenadas con precisión (${intensityLabel}).`,
+                        cta: 'Entrenar bloque'
+                    },
+                    {
+                        id: 'test_focus_area',
+                        testMode: needKey,
+                        testTitle: `Práctica Dirigida: ${needMeta.name}`,
+                        domainKey: needKey,
+                        title: `Refuerzo Directo: ${needMeta.name}`,
+                        domain: needMeta.name,
+                        desc: `Bloque centrado en ${needMeta.name.toLowerCase()} porque ${needReason}.`,
+                        cta: 'Iniciar bloque'
+                    },
+                    {
+                        id: 'test_mixed_sprint',
+                        testMode: 'mixed',
+                        testTitle: 'Síntesis Cognitiva Diaria',
+                        domainKey: 'verbal',
+                        title: 'Síntesis Multidominio',
+                        domain: 'Comprensión y Lógica',
+                        desc: `Conecta razonamiento, lenguaje y atención en una serie breve (${intensityLabel}).`,
+                        cta: 'Iniciar bloque'
+                    }
+                ];
+
+                const extraSeed = forceNewVariant ? Math.floor(Math.random() * 97) : 0;
+                const seed = this.getDaySeedNumber(today) + extraSeed + (this.state.adaptiveEngine.interactionCount || 0);
+
+                // Colocar siempre primero el bloque alineado con la necesidad principal de mejora
+                const priorityBlock = gameCatalog.find(g => g.id === 'test_focus_area');
+                const others = gameCatalog
+                    .filter(g => g.id !== 'test_focus_area')
+                    .sort((a, b) => {
+                        const ha = ((a.id.charCodeAt(0) * 17 + seed * 13) % 101);
+                        const hb = ((b.id.charCodeAt(0) * 17 + seed * 13) % 101);
+                        return ha - hb;
+                    });
+
+                const ordered = [priorityBlock, ...others].filter(Boolean).slice(0, 4);
+
+                const tasks = ordered.map((item, idx) => {
+                    const action = item.gameType
+                        ? `app.startGame('${item.gameType}')`
+                        : `app.startTest('${item.testMode}', '${item.testTitle}')`;
+                    return {
+                        id: `${today}_${item.id}_${idx}`,
+                        stepNumber: idx + 1,
+                        title: item.title,
+                        domain: item.domain,
+                        desc: item.desc,
+                        action,
+                        cta: item.cta
+                    };
+                });
+
+                return {
+                    date: today,
+                    tasks,
+                    rationale: `${ageProfile.bracket} · Necesidad principal: ${needMeta.name} (${needReason}) · ${intensityLabel}`
+                };
+            },
+
+            ensureDailyAgentPlan(forceRefresh = false) {
+                const today = new Date().toISOString().slice(0, 10);
+                if (forceRefresh || !this.state.dailyAgentPlan || this.state.dailyAgentPlan.date !== today || !Array.isArray(this.state.dailyAgentPlan.tasks) || this.state.dailyAgentPlan.tasks.length === 0) {
+                    this.state.dailyAgentPlan = this.buildDailyPlanForToday(forceRefresh);
+                }
+            },
+
+            regenerateDailyPlanNow() {
+                this.ensureDailyAgentPlan(true);
+                this.saveState(true);
+                this.showToast('Sesión de entrenamiento diario actualizada para tu perfil', 'success');
+                this.navigate('daily');
+            },
+
+            renderDailyRoutine() {
+                this.ensureDailyAgentPlan(false);
+                const plan = this.state.dailyAgentPlan;
+                const needKey = this.getNeedBasedDomain();
+                const needMeta = DOMAIN_META[needKey];
+                const ageProfile = this.getAgeTrainingProfile();
+                const ageLabel = this.formatProfileAgeLabel();
+                const completedIds = this.state.dailyCompleted.tasks || [];
+                const totalSteps = plan.tasks.length;
+                const doneSteps = plan.tasks.filter(t => completedIds.includes(t.id)).length;
+                const nextTask = plan.tasks.find(t => !completedIds.includes(t.id)) || plan.tasks[0];
+
+                return `
+                <div class="space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Entrenamiento Diario Personalizado</h1>
+                            <p class="text-slate-400 text-sm">Una sesión unificada adaptada a tu edad (<strong class="text-white">${ageLabel}</strong>) y a tu necesidad en <strong class="text-indigo-300">${needMeta.name}</strong>.</p>
+                        </div>
+                        <button onclick="app.regenerateDailyPlanNow()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 border border-indigo-500/30 text-indigo-200 transition flex items-center gap-2 shrink-0">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-indigo-400"></i> Adaptar sesión de hoy
+                        </button>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 border border-indigo-500/25 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                        <div class="space-y-2 max-w-2xl">
+                            <div class="flex flex-wrap items-center gap-2 text-xs">
+                                <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 font-semibold">${ageLabel}</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-300 border border-teal-500/25 font-semibold">Prioridad: ${needMeta.name}</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-white/10 font-medium">~${ageProfile.sessionMinutes} min · ${doneSteps}/${totalSteps} bloques</span>
+                            </div>
+                            <h2 class="text-lg sm:text-xl font-bold text-white">Plan Diario Continuo</h2>
+                            <p class="text-xs sm:text-sm text-slate-300">${ageProfile.focusNote}</p>
+                            <p class="text-xs text-slate-400">${plan.rationale}</p>
+                        </div>
+                        ${nextTask ? `
+                        <button onclick="${nextTask.action}" class="btn-primary px-5 py-3 rounded-xl text-xs sm:text-sm font-semibold text-white flex items-center justify-center gap-2 shrink-0">
+                            <i data-lucide="play" class="w-4 h-4"></i> Continuar: ${nextTask.title}
+                        </button>
+                        ` : ''}
+                    </div>
+
+                    <div class="space-y-3">
+                        ${plan.tasks.map(t => this.renderDailyTaskCard(t, completedIds.includes(t.id))).join('')}
+                    </div>
+                </div>
+                `;
+            },
+
+            renderDailyTaskCard(task, isDone) {
+                return `
+                <div class="glass-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-start gap-3.5">
+                        <div class="w-8 h-8 rounded-xl ${isDone ? 'bg-teal-500/20 text-teal-300 border-teal-500/30' : 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'} border flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5">
+                            ${task.stepNumber || '•'}
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="text-sm sm:text-base font-bold text-white">${task.title}</h3>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 font-medium">${task.domain || 'Diario'}</span>
+                            </div>
+                            <p class="text-xs text-slate-400">${task.desc}</p>
+                        </div>
+                    </div>
+                    <button onclick="${task.action}" class="px-4 py-2 rounded-xl text-xs font-semibold btn-primary text-white shrink-0 self-end sm:self-center">
+                        ${task.cta}
+                    </button>
+                </div>
+                `;
+            },
+
+            // =====================================================================
+            // VISTA 5: PROGRESO E HISTORIAL
+            // =====================================================================
+            getOverallSeriesForProgress() {
+                const ageMean = this.getAgeBaselineIndex();
+                const hist = Array.isArray(this.state.history) ? [...this.state.history].reverse() : [];
+                const points = [];
+
+                hist.forEach((item, idx) => {
+                    const statsEntries = Object.values(item.domainStats || {}).filter(st => st && st.total > 0);
+                    if (statsEntries.length > 0) {
+                        const avgAcc = statsEntries.reduce((acc, st) => acc + (st.correct / st.total), 0) / statsEntries.length;
+                        const val = Math.min(145, Math.max(60, Math.round(ageMean + (avgAcc - 0.5) * 32)));
+                        points.push({
+                            label: `S${idx + 1}`,
+                            value: val
+                        });
+                    } else if (typeof item.accuracyPct === 'number') {
+                        const val = Math.min(145, Math.max(60, Math.round(ageMean + ((item.accuracyPct / 100) - 0.5) * 32)));
+                        points.push({
+                            label: `S${idx + 1}`,
+                            value: val
+                        });
+                    }
+                });
+
+                const overallNow = this.getOverallIndex();
+                if (points.length === 0 && typeof overallNow === 'number' && !Number.isNaN(overallNow)) {
+                    points.push({
+                        label: 'Actual',
+                        value: overallNow
+                    });
+                }
+
+                return { points, ageMean };
+            },
+
+            renderOverallIQProgressSection() {
+                const overall = this.getOverallIndex();
+                const hasOverall = typeof overall === 'number' && !Number.isNaN(overall);
+                const { points, ageMean } = this.getOverallSeriesForProgress();
+                const ageLabel = this.formatProfileAgeLabel();
+
+                if (!hasOverall || points.length === 0) {
+                    return `
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 border border-indigo-500/20 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Progreso del CI General</div>
+                                <h2 class="text-lg font-bold text-white mt-0.5">Índice Global y Evolución</h2>
+                            </div>
+                            <span class="px-3 py-1 rounded-xl bg-slate-900 border border-white/10 text-xs font-semibold text-slate-400 self-start sm:self-center">
+                                Sin evaluar
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-400">
+                            Aún no hay evaluaciones completadas para calcular tu CI general. Realiza un test para ver tu evolución frente a la referencia de edad (${ageLabel}, media ${ageMean}).
+                        </p>
+                    </div>
+                    `;
+                }
+
+                const width = 560;
+                const height = 148;
+                const padX = 28;
+                const padTop = 18;
+                const padBot = 24;
+                const plotW = width - padX * 2;
+                const plotH = height - padTop - padBot;
+
+                const minVal = 60;
+                const maxVal = Math.max(135, ageMean + 20, ...points.map(p => p.value));
+
+                const toY = (v) => {
+                    const ratio = (v - minVal) / Math.max(1, (maxVal - minVal));
+                    return padTop + plotH - Math.min(1, Math.max(0, ratio)) * plotH;
+                };
+
+                const meanY = toY(ageMean);
+                const barWidth = Math.min(34, Math.max(14, (plotW / points.length) * 0.45));
+
+                const coords = points.map((pt, idx) => {
+                    const x = points.length === 1
+                        ? width / 2
+                        : padX + (idx / (points.length - 1)) * plotW;
+                    const y = toY(pt.value);
+                    return { ...pt, x, y };
+                });
+
+                const barsSvg = coords.map(c => {
+                    const barH = Math.max(4, (padTop + plotH) - c.y);
+                    return `<rect x="${(c.x - barWidth / 2).toFixed(1)}" y="${c.y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="#818CF8" opacity="0.28" />`;
+                }).join('');
+
+                const linePointsStr = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+                const lineSvg = coords.length > 1
+                    ? `<polyline fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${linePointsStr}" />`
+                    : '';
+
+                const dotsSvg = coords.map(c => `
+                    <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4" fill="#2DD4BF" />
+                    <text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" fill="#E2E8F0" font-size="9.5" font-weight="600">${c.value}</text>
+                    <text x="${c.x.toFixed(1)}" y="${height - 5}" text-anchor="middle" fill="#94A3B8" font-size="9.5">${c.label}</text>
+                `).join('');
+
+                const firstVal = coords[0].value;
+                const lastVal = coords[coords.length - 1].value;
+                const deltaSession = lastVal - firstVal;
+                const deltaMean = overall - ageMean;
+
+                return `
+                <div class="glass-card rounded-2xl p-5 sm:p-6 border border-indigo-500/25 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Progreso del CI General</div>
+                            <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">Evolución del Índice Global</h2>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-right">
+                                <div class="text-[10px] uppercase tracking-wider text-slate-400">CI General</div>
+                                <div class="text-xl font-extrabold text-white leading-tight">${overall}</div>
+                            </div>
+                            <div class="px-3.5 py-2 rounded-xl bg-slate-900/90 border border-white/10 text-right">
+                                <div class="text-[10px] uppercase tracking-wider text-slate-400">Media (${ageLabel})</div>
+                                <div class="text-xl font-bold text-amber-300 leading-tight">${ageMean}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                        <span>Cambio en historial: <strong class="${deltaSession >= 0 ? 'text-teal-300' : 'text-rose-300'}">${deltaSession >= 0 ? `+${deltaSession}` : deltaSession} pts</strong></span>
+                        <span>Diferencia vs media por edad: <strong class="${deltaMean >= 0 ? 'text-indigo-300' : 'text-amber-300'}">${deltaMean >= 0 ? `+${deltaMean}` : deltaMean} pts</strong></span>
+                    </div>
+
+                    <div class="bg-slate-950/75 rounded-xl p-3 border border-white/[0.06]">
+                        <svg viewBox="0 0 ${width} ${height}" class="w-full h-36 overflow-visible">
+                            ${barsSvg}
+                            <line x1="${padX}" y1="${meanY.toFixed(1)}" x2="${width - padX}" y2="${meanY.toFixed(1)}" stroke="#FBBF24" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.9" />
+                            <text x="${width - padX}" y="${(meanY - 5).toFixed(1)}" text-anchor="end" fill="#FBBF24" font-size="9">Media edad (${ageMean})</text>
+                            ${lineSvg}
+                            ${dotsSvg}
+                        </svg>
+                    </div>
+                </div>
+                `;
+            },
+
+            getDomainSeriesForProgress(domainKey) {
+                const ageMean = this.getAgeBaselineIndex();
+                const hist = Array.isArray(this.state.history) ? [...this.state.history].reverse() : [];
+                const points = [];
+
+                hist.forEach((item, idx) => {
+                    const st = item.domainStats && item.domainStats[domainKey];
+                    if (st && st.total > 0) {
+                        const acc = st.correct / st.total;
+                        const val = Math.min(145, Math.max(60, Math.round(ageMean + (acc - 0.5) * 32)));
+                        points.push({
+                            label: `E${idx + 1}`,
+                            value: val
+                        });
+                    }
+                });
+
+                if (points.length === 0 && typeof this.state.scores[domainKey] === 'number' && !Number.isNaN(this.state.scores[domainKey])) {
+                    points.push({
+                        label: 'Actual',
+                        value: this.state.scores[domainKey]
+                    });
+                }
+
+                return { points, ageMean };
+            },
+
+            renderDomainBarLineChart(domainKey, color) {
+                const { points, ageMean } = this.getDomainSeriesForProgress(domainKey);
+
+                if (points.length === 0) {
+                    return `
+                    <div class="mt-3 pt-3 border-t border-white/10">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400 mb-2">
+                            <span>Sin evaluar</span>
+                            <span>Media edad: <strong class="text-amber-300">${ageMean}</strong></span>
+                        </div>
+                        <div class="h-24 rounded-xl bg-slate-950/60 border border-white/[0.05] flex items-center justify-center text-[11px] text-slate-500">
+                            Completa un test de esta área para ver su gráfico
+                        </div>
+                    </div>
+                    `;
+                }
+
+                const width = 240;
+                const height = 96;
+                const padX = 18;
+                const padTop = 12;
+                const padBot = 16;
+                const plotW = width - padX * 2;
+                const plotH = height - padTop - padBot;
+
+                const minVal = 60;
+                const maxVal = Math.max(135, ageMean + 20, ...points.map(p => p.value));
+
+                const toY = (v) => {
+                    const ratio = (v - minVal) / Math.max(1, (maxVal - minVal));
+                    return padTop + plotH - Math.min(1, Math.max(0, ratio)) * plotH;
+                };
+
+                const meanY = toY(ageMean);
+                const barWidth = Math.min(26, Math.max(10, (plotW / points.length) * 0.52));
+
+                const coords = points.map((pt, idx) => {
+                    const x = points.length === 1
+                        ? width / 2
+                        : padX + (idx / (points.length - 1)) * plotW;
+                    const y = toY(pt.value);
+                    return { ...pt, x, y };
+                });
+
+                const barsSvg = coords.map(c => {
+                    const barH = Math.max(3, (padTop + plotH) - c.y);
+                    return `<rect x="${(c.x - barWidth / 2).toFixed(1)}" y="${c.y.toFixed(1)}" width="${barWidth.toFixed(1)}" height="${barH.toFixed(1)}" rx="3" fill="${color}" opacity="0.28" />`;
+                }).join('');
+
+                const linePointsStr = coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+                const lineSvg = coords.length > 1
+                    ? `<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${linePointsStr}" />`
+                    : '';
+
+                const dotsSvg = coords.map(c => `
+                    <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="${color}" />
+                    <text x="${c.x.toFixed(1)}" y="${height - 3}" text-anchor="middle" fill="#94A3B8" font-size="8.5">${c.label}</text>
+                `).join('');
+
+                const latestVal = coords[coords.length - 1].value;
+                const diffVsMean = latestVal - ageMean;
+                const diffText = diffVsMean >= 0 ? `+${diffVsMean} vs media` : `${diffVsMean} vs media`;
+
+                return `
+                <div class="mt-3 pt-3 border-t border-white/10 space-y-2">
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-slate-400">Media edad: <strong class="text-amber-300">${ageMean}</strong></span>
+                        <span class="font-semibold ${diffVsMean >= 0 ? 'text-teal-300' : 'text-indigo-300'}">${diffText}</span>
+                    </div>
+                    <div class="bg-slate-950/70 rounded-xl p-2 border border-white/[0.05]">
+                        <svg viewBox="0 0 ${width} ${height}" class="w-full h-24 overflow-visible">
+                            ${barsSvg}
+                            <line x1="${padX}" y1="${meanY.toFixed(1)}" x2="${width - padX}" y2="${meanY.toFixed(1)}" stroke="#FBBF24" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85" />
+                            ${lineSvg}
+                            ${dotsSvg}
+                        </svg>
+                    </div>
+                </div>
+                `;
+            },
+
+            renderProgressStudy() {
+                const hist = this.state.history || [];
+                return `
+                <div class="space-y-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Progreso e Historial</h1>
+                        <p class="text-slate-400 text-sm">Seguimiento de tu CI general, evolución por área cognitiva y registro de evaluaciones.</p>
+                    </div>
+
+                    ${this.renderOverallIQProgressSection()}
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${Object.values(DOMAIN_META).map(d => {
+                            const val = this.state.scores[d.key];
+                            const hasScore = typeof val === 'number' && !Number.isNaN(val);
+                            return `
+                        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-semibold text-slate-300">${d.name}</span>
+                                    <i data-lucide="${d.icon}" class="w-4 h-4" style="color:${d.color}"></i>
+                                </div>
+                                <div class="${hasScore ? 'text-2xl font-bold text-white mt-1' : 'text-sm font-semibold text-slate-400 mt-2'}">${hasScore ? val : 'Sin evaluar'}</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">${hasScore ? 'Índice actual del área' : 'Aún no realizado'}</div>
+                            </div>
+                            ${this.renderDomainBarLineChart(d.key, d.color)}
+                        </div>
+                        `;
+                        }).join('')}
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 space-y-4">
+                        <h2 class="text-base font-bold text-white">Evaluaciones recientes</h2>
+                        ${hist.length === 0
+                            ? `<p class="text-xs text-slate-400">Todavía no has completado ninguna evaluación. Inicia un test para registrar resultados.</p>`
+                            : `<div class="space-y-2.5">
+                                ${hist.map(item => `
+                                <div class="p-3.5 rounded-xl bg-slate-900/70 border border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
+                                    <div>
+                                        <div class="text-sm font-semibold text-white">${item.title}</div>
+                                        <div class="text-xs text-slate-400">${item.date} · Tiempo: ${item.durationSec}s</div>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="text-sm font-bold text-teal-300">${item.correct}/${item.total} (${item.accuracyPct}%)</div>
+                                        <div class="text-xs text-slate-400">Errores: ${item.errors}</div>
+                                    </div>
+                                </div>
+                                `).join('')}
+                            </div>`
+                        }
+                    </div>
+                </div>
+                `;
+            },
+
+            // =====================================================================
+            // VISTA 6: CIENCIA Y METODOLOGÍA
+            // =====================================================================
+            renderPsychology() {
+                return `
+                <div class="space-y-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-bold text-white mb-1">Ciencia y Metodología</h1>
+                        <p class="text-slate-400 text-sm">Estructura de cinco dominios cognitivos inspirada en modelos psicométricos contemporáneos.</p>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-6 space-y-3 border border-amber-500/20">
+                        <h2 class="text-base font-bold text-amber-300">Alcance y limitación psicométrica</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Cognis Lab está diseñado como herramienta de práctica y autoevaluación cognitiva. Los índices mostrados son orientativos y no sustituyen una evaluación clínica administrada por un profesional con baremos normativos estandarizados.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${Object.values(DOMAIN_META).map(d => `
+                        <div class="glass-card rounded-2xl p-5 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="${d.icon}" class="w-4 h-4" style="color:${d.color}"></i>
+                                <h3 class="text-sm font-bold text-white">${d.name}</h3>
+                            </div>
+                            <p class="text-xs text-slate-400 leading-relaxed">${d.science}</p>
+                        </div>
+                        `).join('')}
+                    </div>
+                </div>
+                `;
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
